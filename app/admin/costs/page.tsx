@@ -6,7 +6,7 @@ import {
   Package, Calculator, Plus, Pencil, Trash2, Save, X,
   TrendingUp, ChevronDown, ChevronRight, Search, AlertTriangle, RefreshCw, Target,
 } from 'lucide-react'
-import { markupForPrice, priceFromMarkup, roundPrice } from '@/lib/money'
+import { markupForPrice, priceFromMarkup, roundUpTo100 } from '@/lib/money'
 
 interface RawMaterial {
   id: string
@@ -290,7 +290,7 @@ export default function AdminCostsPage() {
     const perUnit = yieldQty > 0 ? finalCost / yieldQty : finalCost
     const suggestedPrice = priceFromMarkup(perUnit, markupPct)
 
-    const finalPrice = manualPrice ? roundPrice(typedManualPrice) : suggestedPrice
+    const finalPrice = manualPrice ? roundUpTo100(typedManualPrice) : suggestedPrice
 
     // El nombre de la receta es el del producto asociado, por eso se actualizan juntos.
     // El precio manual se conserva aunque luego cambien ingredientes o margen.
@@ -352,7 +352,7 @@ export default function AdminCostsPage() {
     const suggested = calcSuggestedPrice(recipe)
     if (suggested <= 0) return []
     const current = product.price === null ? null : Number(product.price)
-    if (current !== null && roundPrice(current) === suggested) return []
+    if (current !== null && roundUpTo100(current) === suggested) return []
     return [{ productId: product.id, name: product.name, current, suggested }]
   })
 
@@ -671,13 +671,13 @@ export default function AdminCostsPage() {
                         <input type="number" min="0" step="1" value={targetPrice}
                           onChange={(event) => { setTargetPrice(event.target.value); setTargetError('') }}
                           onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); applyTargetPrice() } }}
-                          placeholder="Ej.: 325" className="flex-1 px-3 py-2 border border-border rounded-lg font-num text-sm focus:outline-none focus:border-burgundy" />
+                          placeholder="Ej.: 1400" className="flex-1 px-3 py-2 border border-border rounded-lg font-num text-sm focus:outline-none focus:border-burgundy" />
                         <button type="button" onClick={applyTargetPrice}
                           className="px-3 py-2 rounded-lg border border-burgundy text-burgundy font-body text-xs font-semibold hover:bg-burgundy hover:text-cream transition-colors whitespace-nowrap">
                           Calcular margen
                         </button>
                       </div>
-                      <span className="font-body text-[11px] text-warm-gray">Calcula el margen exacto, con decimales, para llegar a ese precio. El precio queda atado al costo: si suben los ingredientes, sube manteniendo el margen.</span>
+                      <span className="font-body text-[11px] text-warm-gray">Calcula el margen, con decimales, para llegar a ese precio (redondeado hacia arriba a $100). El precio queda atado al costo: si suben los ingredientes, sube manteniendo el margen.</span>
                       {targetError && <span className="font-body text-xs text-red-600">{targetError}</span>}
                     </div>
                   )}
@@ -695,7 +695,7 @@ export default function AdminCostsPage() {
                         <label className="font-body text-xs text-warm-gray uppercase tracking-wide">Precio de venta</label>
                         <input type="number" min="0" step="1" value={manualPriceValue} onChange={(event) => setManualPriceValue(event.target.value)}
                           placeholder="0" className="px-3 py-2.5 border border-border rounded-lg font-num text-sm focus:outline-none focus:border-burgundy bg-white" />
-                        <span className="font-body text-[11px] text-warm-gray">Se guarda tal cual, redondeado al peso (sin centavos).</span>
+                        <span className="font-body text-[11px] text-warm-gray">Al guardar se redondea hacia arriba al próximo múltiplo de $100.</span>
                       </div>
                     )}
                   </div>
@@ -827,7 +827,7 @@ export default function AdminCostsPage() {
                           <div className="font-body text-xs text-warm-gray flex items-center gap-1 justify-end"><TrendingUp size={11} /> Precio sugerido</div>
                           <div className="font-num text-base font-bold text-burgundy">{fmtARS(suggested)}</div>
                           {product?.manual_price && product.price !== null && (
-                            <div className="font-body text-[11px] text-warm-gray">Manual: {fmtARS(Number(product.price))}</div>
+                            <div className="font-body text-[11px] text-warm-gray">Manual: {fmtARS(roundUpTo100(Number(product.price)))}</div>
                           )}
                           {outdated && (
                             <button
@@ -836,7 +836,7 @@ export default function AdminCostsPage() {
                               title="Actualizar el precio del mostrador al que indica la receta"
                               className="mt-0.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-body text-[11px] font-semibold hover:bg-amber-200 disabled:opacity-50"
                             >
-                              <AlertTriangle size={11} /> Mostrador: {outdated.current === null ? 'sin precio' : fmtARS(outdated.current)} · Aplicar
+                              <AlertTriangle size={11} /> Mostrador: {outdated.current === null ? 'sin precio' : fmtARS(roundUpTo100(outdated.current))} · Aplicar
                             </button>
                           )}
                         </div>
